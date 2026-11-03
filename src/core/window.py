@@ -44,7 +44,7 @@ class Window:
                      self.running = False
              elif event.type in (pg.VIDEORESIZE,pg.WINDOWRESIZED,):
                  width, height = pg.display.get_window_size()
-                 glViewport(0, 0, width, height)
+                 GL.glViewport(0, 0, width, height)
 
      def render (self):
          # Clear the previous frame
