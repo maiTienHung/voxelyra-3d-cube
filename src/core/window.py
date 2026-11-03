@@ -2,6 +2,8 @@ import pygame as pg
 import OpenGL.GL as GL 
 import config as cfg
 
+from graphics.renderer import Renderer
+
 class Window:
 
      def __init__(self):
@@ -25,26 +27,47 @@ class Window:
 
         pg.display.set_caption(cfg.WINDOW_TITLE)
 
-        #Initialize OpenGL
-        GL.glViewport(0, 0, cfg.WINDOW_WIDTH, cfg.WINDOW_HEIGHT)
-        GL.glClearColor(*cfg.BACKGROUND_COLOR)
-        GL.glEnable(GL.GL_DEPTH_TEST)
 
-        # Application state 
+        self.renderer = Renderer()
+
+        # Application state
         self.clock = pg.time.Clock()
         self.running = True
+
+        self.dragging = False
 
 
      def handle_events(self):
          for event in pg.event.get():
+
              if event.type == pg.QUIT:
                  self.running = False
+
              elif event.type == pg.KEYDOWN:
                  if event.key == pg.K_ESCAPE:
                      self.running = False
-             elif event.type in (pg.VIDEORESIZE,pg.WINDOWRESIZED,):
-                 width, height = pg.display.get_window_size()
-                 GL.glViewport(0, 0, width, height)
+
+                 elif event.key == pg.K_r:
+                     self.renderer.camera.reset()
+
+
+             elif event.type == pg.MOUSEBUTTONDOWN:
+                 if event.button == 1:  # Left mouse button
+                     self.dragging = True
+
+             elif event.type == pg.MOUSEBUTTONUP:
+                 if event.button == 1:  # Left mouse button
+                     self.dragging = False
+
+             elif event.type == pg.MOUSEMOTION:
+                 if self.dragging:
+                        dx, dy = event.rel
+                        self.renderer.camera.orbit(dx, dy)
+
+             elif event.type == pg.MOUSEWHEEL:
+                 self.renderer.camera.zoom(event.y)
+
+
 
      def render (self):
          # Clear the previous frame
@@ -58,9 +81,16 @@ class Window:
      def run (self):
          try: 
              while self.running:
+                 delta_time = self.clock.tick(cfg.TARGET_FPS) / 1000.0
+
                  self.handle_events()
-                 self.render()
-                 self.clock.tick(cfg.TARGET_FPS)
+
+                 width, height = pg.display.get_window_size()
+
+                 self.renderer.render(delta_time, width, height)
+
+                 pg.display.flip()
+  
 
                  fps = self.clock.get_fps()
                  pg.display.set_caption(f"{cfg.WINDOW_TITLE} - FPS: {fps:.0f}")
