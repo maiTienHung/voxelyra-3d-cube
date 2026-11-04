@@ -1,14 +1,14 @@
 from OpenGL.GL import *
 
-from graphics.cube import Cube
+from graphics.cube_grid import CubeGrid
 from graphics.camera import Camera
 
-from config import BACKGROUND_COLOR
-
+from config import *
 
 class Renderer:
+
     def __init__(self):
-        self.cube = Cube()
+        self.grid = CubeGrid(grid_size = GRID_SIZE, cube_size = CUBE_SIZE, cube_gap = CUBE_GAP)
         self.camera = Camera()
 
         self.rotation_angle = 0.0
@@ -27,7 +27,7 @@ class Renderer:
         self.camera.apply(width, height)
         
         # Frame-rate independent rotation
-        self.rotation_angle += self.rotation_speed * delta_time
+        #self.rotation_angle += self.rotation_speed * delta_time
 
         self.rotation_angle %= 360.0  # Keep angle within [0, 360)
 
@@ -37,11 +37,11 @@ class Renderer:
         # Rotate the cube
         glRotatef(self.rotation_angle, 0.0, 1.0, 0.0)
 
-        glRotatef(15, 1.0, 0.0, 0.0)  # Slight tilt for better view
+        glRotatef(12, 1.0, 0.0, 0.0)  # Slight tilt for better view
 
 
         # Render Cube
-        self.cube.draw()
+        self.grid.draw()
 
         # Restore previous transformation
         glPopMatrix()

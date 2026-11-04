@@ -5,9 +5,9 @@ from OpenGL.GLU import *
 
 class Camera:
     def __init__(self):
-        self.distance = 8.0 # Distacne from origin
+        self.distance = 15.0 # Distacne from origin
         self.yaw = 40.0
-        self.pitch = 25.0
+        self.pitch = 20.0
 
 
     def apply(self, width, height):
@@ -51,6 +51,6 @@ class Camera:
 
 
     def reset(self):
-        self.distance = 8.0
+        self.distance = 15.0
         self.yaw = 40.0
-        self.pitch = 25.0
+        self.pitch = 20.0
