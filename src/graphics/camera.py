@@ -38,11 +38,11 @@ class Camera:
 
         gluLookAt(x, y, z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
 
-    def orbit (self, dx, dy):
-        self.yaw += dx
-        self.pitch += dy
-        # Clamp pitch to avoid flipping
-        self.pitch = max(-89.0, min(89.0, self.pitch))
+    # def orbit (self, dx, dy):
+    #     self.yaw += dx
+    #     self.pitch += dy
+    #     # Clamp pitch to avoid flipping
+    #     self.pitch = max(-89.0, min(89.0, self.pitch))
 
     def zoom(self, direction):
         self.distance -= direction * 0.5

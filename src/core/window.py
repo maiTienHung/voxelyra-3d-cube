@@ -49,20 +49,23 @@ class Window:
 
                  elif event.key == pg.K_r:
                      self.renderer.camera.reset()
+                     self.renderer.rotation.reset()
 
 
              elif event.type == pg.MOUSEBUTTONDOWN:
                  if event.button == 1:  # Left mouse button
                      self.dragging = True
+                     self.renderer.rotation.begin_drag()
 
              elif event.type == pg.MOUSEBUTTONUP:
                  if event.button == 1:  # Left mouse button
                      self.dragging = False
+                     self.renderer.rotation.end_drag()
 
              elif event.type == pg.MOUSEMOTION:
                  if self.dragging:
                         dx, dy = event.rel
-                        self.renderer.camera.orbit(dx, dy)
+                        self.renderer.rotation.drag(dx, dy)
 
              elif event.type == pg.MOUSEWHEEL:
                  self.renderer.camera.zoom(event.y)
