@@ -48,6 +48,9 @@ class CubeGrid:
                   f"{self.grid_size}x"
                   f"{self.grid_size})")
 
+            print("Number of cubes:", len(self.position))
+            print("Number of unique positions:", len(set(self.position)))
+
     def draw(self):
 
         # Scale from original Cube [-1, 1] vertices

@@ -40,6 +40,10 @@ class Window:
      def handle_events(self):
          for event in pg.event.get():
 
+             # Press T to test the spring animation
+             if event.type == pg.KEYDOWN and event.key == pg.K_t:
+                 self.renderer.spring.scatter()
+
              if event.type == pg.QUIT:
                  self.running = False
 
@@ -50,7 +54,8 @@ class Window:
                  elif event.key == pg.K_r:
                      self.renderer.camera.reset()
                      self.renderer.rotation.reset()
-
+                     self.renderer.spring.reset()
+      
 
              elif event.type == pg.MOUSEBUTTONDOWN:
                  if event.button == 1:  # Left mouse button
