@@ -19,11 +19,14 @@ class Window:
         flags = (
             pg.OPENGL | pg.DOUBLEBUF | pg.RESIZABLE
         )
-
-        pg.display.set_mode(
-            (cfg.WINDOW_WIDTH, cfg.WINDOW_HEIGHT),
-            flags
-        )
+        try:
+            pg.display.gl_set_attribute(pg.GL_MULTISAMPLEBUFFERS, 1)
+            pg.display.gl_set_attribute(pg.GL_MULTISAMPLESAMPLES, 4)
+            pg.display.set_mode((cfg.WINDOW_WIDTH, cfg.WINDOW_HEIGHT), flags)
+        except pg.error:
+            pg.display.gl_set_attribute(pg.GL_MULTISAMPLEBUFFERS, 0)
+            pg.display.gl_set_attribute(pg.GL_MULTISAMPLESAMPLES, 0)
+            pg.display.set_mode((cfg.WINDOW_WIDTH, cfg.WINDOW_HEIGHT), flags)
 
         pg.display.set_caption(cfg.WINDOW_TITLE)
 
@@ -74,16 +77,6 @@ class Window:
 
              elif event.type == pg.MOUSEWHEEL:
                  self.renderer.camera.zoom(event.y)
-
-
-
-     def render (self):
-         # Clear the previous frame
-         GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
-         
-
-         # Display the rendered frame
-         pg.display.flip()
 
 
      def run (self):

@@ -11,8 +11,8 @@ BACKGROUND_COLOR = (0, 0, 0, 1)
 # Cube grid configuration
 GRID_SIZE = 5  # Number of cubes along one axis
 
-# Side length for each small cube
+# Side length for each small cubes
 CUBE_SIZE = 1.0
 
 # Distance between neiboring cubes
-CUBE_GAP = 0.16
+CUBE_GAP = 0.1

@@ -33,7 +33,7 @@ class CubeGrid:
             self.position.clear()
 
             # Center the entire grid around the origin
-            offset = (self.grid_size -1) / 2
+            offset = (self.grid_size - 1) / 2
 
             for x in range(self.grid_size):
                 for y in range(self.grid_size):
@@ -51,13 +51,14 @@ class CubeGrid:
             print("Number of cubes:", len(self.position))
             print("Number of unique positions:", len(set(self.position)))
 
-    def draw(self):
+    def draw(self, colors=None):
 
         # Scale from original Cube [-1, 1] vertices
         scale = self.cube_size / 2.0
 
-        for x, y, z in self.position:
-            
+        for i, (x, y, z) in enumerate(self.position):
+
+
             # Save current transformation
             glPushMatrix()
 
@@ -67,8 +68,11 @@ class CubeGrid:
             # Scale the cube to the desired size
             glScalef(scale, scale, scale)
 
+            # Get the color for this cube if a color array is provided
+            cube_color = colors[i] if colors is not None else None
+
             # Draw the cube
-            self.cubes.draw()
+            self.cubes.draw(cube_color)
 
             # Restore previous transformation
             glPopMatrix()

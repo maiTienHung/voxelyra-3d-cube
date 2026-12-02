@@ -1,31 +1,23 @@
+import numpy as np
+import math
 from OpenGL import GL
 from OpenGL.GLU import gluUnProject
 
 
-def intersect_segment_box(start, direction, center, half_size):
-    # """
-    # Check whether the mouse ray intersects a cube's bounding box.
-
-    # Returns the relative distance along the ray if an intersection
-    # exists, or None if there is no intersection.
-    # """
-
-    t_min = 0.0 
-    t_max = 1.0
+def intersect_ray_box(origin, direction, box_min, box_max):
+    """Kiểm tra tia (origin + t * direction) cắt hộp AABB, trả về t gần nhất >= 0."""
+    t_min = 0.0
+    t_max = float("inf")
 
     for axis in range(3):
-        lower = center[axis] - half_size
-        upper = center[axis] + half_size
-
-        # Check whether the ray is nearly parallel to this axis
         if abs(direction[axis]) < 1e-10:
-
-            if start[axis] < lower or start [axis] > upper:
+            if origin[axis] < box_min[axis] or origin[axis] > box_max[axis]:
                 return None
             continue
 
-        t1 = (lower - start[axis]) / direction[axis]
-        t2 = (upper - start[axis]) / direction[axis]
+        inv_d = 1.0 / direction[axis]
+        t1 = (box_min[axis] - origin[axis]) * inv_d
+        t2 = (box_max[axis] - origin[axis]) * inv_d
 
         t_min = max(t_min, min(t1, t2))
         t_max = min(t_max, max(t1, t2))
@@ -36,108 +28,99 @@ def intersect_segment_box(start, direction, center, half_size):
     return t_min
 
 
-def pick_cube(mouse_pos, window_size, positions, cube_size):
-    # """
-    # Return the index of the cube closest to the camera
-    # that is currently under the mouse cursor.
-
-    # Return None if the cursor is not over any cube.
-    # """
-
+def get_mouse_ray(mouse_pos, window_size):
+    """Chuyển tọa độ chuột 2D thành tia 3D (origin, unit_direction)."""
     width, height = window_size
     mouse_x, mouse_y = mouse_pos
 
     if width <= 0 or height <= 0:
-        return None
-
+        return None, None
     if not (0 <= mouse_x < width and 0 <= mouse_y < height):
-        return None
-
-    # Get the current OpenGL matrices and viewport
+        return None, None
 
     model = GL.glGetDoublev(GL.GL_MODELVIEW_MATRIX)
     projection = GL.glGetDoublev(GL.GL_PROJECTION_MATRIX)
     viewport = GL.glGetIntegerv(GL.GL_VIEWPORT)
 
     if viewport[2] <= 0 or viewport[3] <= 0:
-        return None
+        return None, None
 
-    # Convert Pygame mouse coordinates to OpenGL viewport coordinates
     win_x = viewport[0] + mouse_x * viewport[2] / width
     win_y = viewport[1] + (height - 1 - mouse_y) * viewport[3] / height
 
-    # Create two points on the mouse ray: near and far 
-    near = gluUnProject(
-        win_x, win_y, 0.0, model, projection, viewport)
+    near = np.array(gluUnProject(win_x, win_y, 0.0, model, projection, viewport), dtype=np.float64)
+    far = np.array(gluUnProject(win_x, win_y, 1.0, model, projection, viewport), dtype=np.float64)
+
+    vec = far - near
+    norm = np.linalg.norm(vec)
+    if norm < 1e-10:
+        return None, None
+
+    return near, vec / norm
 
 
-    far = gluUnProject(
-        win_x, win_y, 1.0, model, projection, viewport)
+def get_mouse_interaction_point(mouse_pos, window_size, positions, cube_size, padding=1.2):
+    """
+    Trả về tọa độ 3D liên tục để đẩy các cube xung quanh chuột:
+    - Nếu chuột trỏ trúng một cube: lấy điểm chạm trên bề mặt cube đó.
+    - Nếu chuột lướt qua khe hở giữa các cube: lấy điểm gần nhất trên tia trong vùng bao quanh khối.
+    - Nếu chuột ở hẳn bên ngoài khối: trả về None để các cube hồi về vị trí gốc.
+    """
+    origin, direction = get_mouse_ray(mouse_pos, window_size)
+    if origin is None:
+        return None
 
+    positions = np.asarray(positions, dtype=np.float64)
+    half = cube_size * 0.5
 
-    direction = tuple(far[i] - near[i] for i in range(3))
-
-    closest_index = None
+    # 1. Tìm cube gần camera nhất bị tia cắt trực tiếp
     closest_t = float("inf")
-
-    # Check the ray against each cube
-
-    for index, center in enumerate(positions):
-        t = intersect_segment_box(
-            near, direction, center, cube_size / 2.0)
-
-        # Keep the closest cube interected by the ray
-        if t is not None and t < closest_t: 
+    for center in positions:
+        t = intersect_ray_box(origin, direction, center - half, center + half)
+        if t is not None and t < closest_t:
             closest_t = t
-            closest_index = index 
 
-    return closest_index
+    if closest_t < float("inf"):
+        return origin + direction * closest_t
 
+    # 2. Nếu tia lọt qua khe giữa các cube, kiểm tra với vùng bao (bounding sphere) của cả cụm
+    grid_center = positions.mean(axis=0)
+    grid_radius = np.max(np.linalg.norm(positions - grid_center, axis=1)) + half + padding
 
-def draw_selection(center, cube_size):
-    """Draw a cyan outline around the selected cube."""
+    # Chiếu tâm cụm lên tia để tìm điểm gần nhất
+    to_center = grid_center - origin
+    t_proj = float(np.dot(to_center, direction))
+    if t_proj < 0.0:
+        return None
 
-    # Make the outline slightly larger than the pick_cube
-    h = cube_size * 0.515
+    closest_point = origin + direction * t_proj
+    dist_to_center = np.linalg.norm(closest_point - grid_center)
 
-    vertices = [
-        (-h, -h, -h),
-        ( h, -h, -h),
-        ( h,  h, -h),
-        (-h,  h, -h),
-        (-h, -h,  h),
-        ( h, -h,  h),
-        ( h,  h,  h),
-        (-h,  h,  h),
-        ]
+    if dist_to_center <= grid_radius:
+        # Đẩy điểm tương tác lùi nhẹ về phía camera để tạo lực đẩy từ bề mặt ngoài vào trong
+        surface_offset = math.sqrt(max(0.0, grid_radius**2 - dist_to_center**2)) * 0.55
+        return closest_point - direction * surface_offset
 
-    edges = [
-        (0, 1), (1, 2), (2, 3), (3, 0),
-        (4, 5), (5, 6), (6, 7), (7, 4),
-        (0, 4), (1, 5), (2, 6), (3, 7),
-        ]
-
-    # Save the current color, enabled features, and line settings
-    GL.glPushAttrib(
-        GL.GL_CURRENT_BIT | GL.GL_ENABLE_BIT | GL.GL_LINE_BIT)
-
-    GL.glDisable(GL.GL_LIGHTING)
-    GL.glColor3f(0.0, 0.85, 1.0)
-    GL.glLineWidth(3.0)
-
-    GL.glPushMatrix()
-    GL.glTranslatef(*center)
-
-    GL.glBegin(GL.GL_LINES)
-
-    for start, end in edges:
-        GL.glVertex3f(*vertices[start])
-        GL.glVertex3f(*vertices[end])
-
-    GL.glEnd()
-    GL.glPopMatrix()
-
-    # Restore the previous OpenGL state 
-    GL.glPopAttrib()
+    return None
 
 
+def get_mouse_interaction_ray(mouse_pos, window_size, positions, cube_size, padding=1.5):
+    """Trả về tia 3D (origin, direction) nếu chuột nằm trong vùng bao quanh khối, ngược lại trả về (None, None)."""
+    origin, direction = get_mouse_ray(mouse_pos, window_size)
+    if origin is None:
+        return None, None
+
+    positions = np.asarray(positions, dtype=np.float64)
+    grid_center = positions.mean(axis=0)
+    grid_radius = np.max(np.linalg.norm(positions - grid_center, axis=1)) + cube_size * 0.5 + padding
+
+    to_center = grid_center - origin
+    t_proj = float(np.dot(to_center, direction))
+    if t_proj < 0.0:
+        return None, None
+
+    closest_point = origin + direction * t_proj
+    if np.linalg.norm(closest_point - grid_center) <= grid_radius:
+        return origin, direction
+
+    return None, None
