@@ -1,6 +1,7 @@
 import math
 import numpy as np
 
+from config import DEFAULT_PALETTE
 
 def smoothstep(edge0, edge1, x):
     t = np.clip((x - edge0) / (edge1 - edge0), 0.0, 1.0)
@@ -113,19 +114,17 @@ class SpringSystem:
         disp = np.linalg.norm(self.position - self.home, axis=1)
         self.influence = np.clip(disp / 3.8, 0.0, 1.0)
 
-    def get_colors(self):
-        """Trả về mảng màu RGB (N, 3) chuyển từ xám -> xanh dương -> xanh ngọc sáng."""
-        base = np.array([0.55, 0.62, 0.70])       # Xám xanh dịu
-        mid = np.array([0.25, 0.65, 0.96])        # Xanh dương
-        peak = np.array([0.62, 0.97, 1.00])       # Xanh ngọc phát sáng ở đỉnh
+    def get_colors(self, palette=DEFAULT_PALETTE):
+        """Trả về mảng màu RGB (N, 3) """
+        base, mid, peak = np.asarray(palette, dtype=float)      
 
         t = self.influence[:, None]
-        colors = np.where(
+        return np.where(
             t < 0.5,
             base + (mid - base) * (t * 2.0),
             mid + (peak - mid) * ((t - 0.5) * 2.0),
         )
-        return colors
+
 
 
     def reset(self):

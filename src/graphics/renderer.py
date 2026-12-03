@@ -30,7 +30,7 @@ class Renderer:
 
 
 
-    def render(self, delta_time, width, height):
+    def render(self, delta_time, width, height, displacement = 3.0, intensity = 1.1, allow_mouse_interaction = True, palette=DEFAULT_PALETTE,):
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
 
         self.camera.apply(width, height)
@@ -47,7 +47,7 @@ class Renderer:
         glRotatef(self.rotation.yaw, 0.0, 1.0, 0.0)
 
         ray_origin, ray_dir = None, None
-        if pg.mouse.get_focused() and not pg.mouse.get_pressed()[0]:
+        if allow_mouse_interaction and pg.mouse.get_focused() and not pg.mouse.get_pressed()[0]:
             ray_origin, ray_dir = get_mouse_interaction_ray(
                 mouse_pos=pg.mouse.get_pos(),
                 window_size=(width, height),
@@ -55,11 +55,11 @@ class Renderer:
                 cube_size=self.grid.cube_size,
             )
 
-        self.spring.apply_mouse_field(ray_origin, ray_dir)
+        self.spring.apply_mouse_field(ray_origin, ray_dir, displacement = displacement, intensity = intensity)
         self.spring.update(delta_time)
 
         self.grid.position[:] = [tuple(p) for p in self.spring.position]
-        colors = self.spring.get_colors()
+        colors = self.spring.get_colors(palette)
         self.grid.draw(colors)
 
         glPopMatrix()

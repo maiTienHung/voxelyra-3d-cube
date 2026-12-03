@@ -3,12 +3,17 @@ import OpenGL.GL as GL
 import config as cfg
 
 from graphics.renderer import Renderer
+from ui.controls import ControlPanel
+
+
 
 class Window:
 
      def __init__(self):
+         
         # Initialize pygame
         pg.init()
+
 
         # Request a 24-bit depth buffer for 3D rendering
         pg.display.gl_set_attribute(
@@ -32,6 +37,7 @@ class Window:
 
 
         self.renderer = Renderer()
+        self.controls = ControlPanel(displacement = 3.0, intensity = 1.1)
 
         # Application state
         self.clock = pg.time.Clock()
@@ -40,17 +46,28 @@ class Window:
         self.dragging = False
 
 
-     def handle_events(self):
-         for event in pg.event.get():
 
-             # Press T to test the spring animation
-             if event.type == pg.KEYDOWN and event.key == pg.K_t:
-                 self.renderer.spring.scatter()
+
+     def handle_events(self):
+
+         window_size = pg.display.get_window_size()
+
+
+         for event in pg.event.get():
 
              if event.type == pg.QUIT:
                  self.running = False
+                 continue
 
-             elif event.type == pg.KEYDOWN:
+             # Let UI handle mouse events first unless cube rotation is already active
+             if not self.dragging and self.controls.handle_event(event, window_size):
+                if self.controls.consume_reset_request():
+                    self.renderer.camera.reset()
+                    self.renderer.rotation.reset()
+                    self.renderer.spring.reset()
+                continue
+
+             if event.type == pg.KEYDOWN:
                  if event.key == pg.K_ESCAPE:
                      self.running = False
 
@@ -87,8 +104,13 @@ class Window:
                  self.handle_events()
 
                  width, height = pg.display.get_window_size()
+                 mouse_over_ui = self.controls.is_mouse_over(pg.mouse.get_pos(), (width, height))
 
-                 self.renderer.render(delta_time, width, height)
+                 self.renderer.render(delta_time, width, height, displacement = self.controls.get_value("displacement"),
+                                      intensity = self.controls.get_value("intensity"), allow_mouse_interaction = not mouse_over_ui, 
+                                      palette=self.controls.palette,)
+                 
+                 self.controls.draw((width, height))
 
                  pg.display.flip()
   
@@ -97,4 +119,5 @@ class Window:
                  pg.display.set_caption(f"{cfg.WINDOW_TITLE} - FPS: {fps:.0f}")
 
          finally:
+                self.controls.cleanup()
                 pg.quit()
