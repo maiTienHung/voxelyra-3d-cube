@@ -45,6 +45,11 @@ class ControlPanel:
             s["value"] = s["default"]
         self._dirty = True
 
+    def reset_palette(self):
+        self.palette = list(DEFAULT_PALETTE)
+        self._dirty = True
+
+
     def consume_reset_request(self):
         requested = self.reset_requested
         self.reset_requested = False

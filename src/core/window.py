@@ -65,6 +65,7 @@ class Window:
                     self.renderer.camera.reset()
                     self.renderer.rotation.reset()
                     self.renderer.spring.reset()
+                    self.controls.reset_palette()
                 continue
 
              if event.type == pg.KEYDOWN:
@@ -74,7 +75,10 @@ class Window:
                  elif event.key == pg.K_r:
                      self.renderer.camera.reset()
                      self.renderer.rotation.reset()
-                     self.renderer.spring.reset()
+                     self.renderer.spring.reset
+                     self.controls.reset_palette()
+                     
+               
       
 
              elif event.type == pg.MOUSEBUTTONDOWN:

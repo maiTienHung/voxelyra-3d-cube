@@ -133,4 +133,6 @@ class SpringSystem:
         self.target = self.home.copy()
         self.velocity = np.zeros_like(self.home)
         self.influence = np.zeros(len(self.home), dtype=np.float64)
+     
+        
 
