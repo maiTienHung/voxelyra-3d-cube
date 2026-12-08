@@ -75,11 +75,9 @@ class Window:
                  elif event.key == pg.K_r:
                      self.renderer.camera.reset()
                      self.renderer.rotation.reset()
-                     self.renderer.spring.reset
+                     self.renderer.spring.reset()
                      self.controls.reset_palette()
-                     
-               
-      
+                
 
              elif event.type == pg.MOUSEBUTTONDOWN:
                  if event.button == 1:  # Left mouse button
@@ -94,7 +92,10 @@ class Window:
              elif event.type == pg.MOUSEMOTION:
                  if self.dragging:
                         dx, dy = event.rel
-                        self.renderer.rotation.drag(dx, dy)
+                        if self.renderer.get_sphere_transition() > 0.1:
+                            self.renderer.camera.orbit(dx, dy)
+                        else:
+                            self.renderer.rotation.drag(dx, dy)
 
              elif event.type == pg.MOUSEWHEEL:
                  self.renderer.camera.zoom(event.y)

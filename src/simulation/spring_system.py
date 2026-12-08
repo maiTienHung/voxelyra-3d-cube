@@ -49,7 +49,7 @@ class SpringSystem:
         self.velocity += direction * strength
 
 
-    def apply_mouse_field(self, ray_origin, ray_direction, radius = 2.6, displacement = 3, intensity = 1.1):
+    def apply_mouse_field(self, ray_origin, ray_direction, radius = 2.6, displacement = 3, intensity = 1.1, max_radius=None):
 
         """ Create 3D cursor repulsion force field"""
         if ray_origin is None or ray_direction is None:
@@ -88,12 +88,20 @@ class SpringSystem:
 
         falloff = smoothstep(radius, 0.0, distances)
         factor = falloff * intensity
-        self.target = self.home + push_dir * (displacement * factor)[:, None]
+        target = self.home + push_dir * (displacement * factor)[:, None]
+
+        if max_radius is not None:
+            rel_t = target - self.grid_center
+            dist_t = np.linalg.norm(rel_t, axis=1)
+            over = dist_t > max_radius
+            if np.any(over):
+                n_t = rel_t[over] / np.maximum(dist_t[over, None], 1e-8)
+                target[over] = self.grid_center + n_t * max_radius
+        self.target = target
 
 
 
-
-    def update(self, delta_time):
+    def update(self, delta_time, max_radius=None, restitution=0.35, wall_friction=0.88):
         # Limit the time step after a long pause
         dt = max(0.0, min(float(delta_time), 0.05))
 
@@ -108,6 +116,30 @@ class SpringSystem:
 
         self.position = self.target + (offset + b * dt) * decay
         self.velocity = (self.velocity - omega * b * dt) * decay
+
+
+        # Physical collision with the inner wall of the glass sphere.
+        if max_radius is not None:
+            rel = self.position - self.grid_center
+            dist = np.linalg.norm(rel, axis = 1)
+            hit = dist > max_radius
+            if np.any(hit):
+                n = rel[hit] / np.maximum(dist[hit, None], 1e-8)
+                self.position[hit] = self.grid_center + n * max_radius
+
+                v_hit = self.velocity[hit]
+                v_n = np.sum(v_hit * n, axis=1, keepdims=True)
+                outward = (v_n > 0.0)[:, 0]
+
+                if np.any(outward):
+                    v_out = v_hit[outward]
+                    n_out = n[outward]
+                    vn_out = v_n[outward]
+                    v_tan = v_out - vn_out * n_out
+
+                    # Bounce back the velocity component gitting the glass and slide smoothly along the curved surface
+                    v_hit[outward] = v_tan * wall_friction - (restitution * vn_out) * n_out
+                    self.velocity[hit] = v_hit
 
 
         # Tính mức độ lệch thực tế để tô màu (0.0 = xám, 1.0 = xanh ngọc sáng)

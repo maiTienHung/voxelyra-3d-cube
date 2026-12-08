@@ -10,20 +10,13 @@ class Camera:
         self.pitch = 20.0
 
 
-    def apply(self, width, height):
-
+    def apply(self, width, height, target_y=0.0):
         height = max(1, height)
-
-        # Set rendering area 
         glViewport(0, 0, width, height)
 
-        # Persective projection
         glMatrixMode(GL_PROJECTION)
         glLoadIdentity()
-
-        gluPerspective(45.0, width / height, 0.1, 100.0)
-
-        # Camera position 
+        gluPerspective(45.0, width / height, 0.1, 200.0)
 
         glMatrixMode(GL_MODELVIEW)
         glLoadIdentity()
@@ -32,22 +25,18 @@ class Camera:
         pitch_rad = math.radians(self.pitch)
 
         x = self.distance * math.cos(pitch_rad) * math.sin(yaw_rad)
-        y = self.distance * math.sin(pitch_rad)
-
+        y = target_y + self.distance * math.sin(pitch_rad)
         z = self.distance * math.cos(pitch_rad) * math.cos(yaw_rad)
 
-        gluLookAt(x, y, z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        gluLookAt(x, y, z, 0.0, target_y, 0.0, 0.0, 1.0, 0.0)
 
-    # def orbit (self, dx, dy):
-    #     self.yaw += dx
-    #     self.pitch += dy
-    #     # Clamp pitch to avoid flipping
-    #     self.pitch = max(-89.0, min(89.0, self.pitch))
+    def orbit(self, dx, dy, sensitivity=0.35, min_pitch=6.0, max_pitch=82.0):
+        self.yaw = (self.yaw - dx * sensitivity) % 360.0
+        self.pitch = max(min_pitch, min(max_pitch, self.pitch + dy * sensitivity))
 
     def zoom(self, direction):
-        self.distance -= direction * 0.5
-
-        self.distance = max(3.0, min(20.0, self.distance))
+        self.distance -= direction * 0.8
+        self.distance = max(3.0, min(34.0, self.distance))
 
 
     def reset(self):
