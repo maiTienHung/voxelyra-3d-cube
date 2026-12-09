@@ -33,6 +33,9 @@ class SpringSystem:
         self.frequency = float(frequency)
         self.grid_center = self.home.mean(axis=0)  # Center of the grid for outward forces
 
+        rng = np.random.default_rng(42)
+        self.plasma_phases = rng.uniform(0.0, 2.0 * math.pi, size=len(self.home))
+
 
     def scatter(self, strength = 7.0):
 
@@ -98,6 +101,37 @@ class SpringSystem:
                 n_t = rel_t[over] / np.maximum(dist_t[over, None], 1e-8)
                 target[over] = self.grid_center + n_t * max_radius
         self.target = target
+
+    def apply_plasma_field(self, elapsed_time, max_radius=None, orbit_speed=1.4, spread=1.45):
+        """Drive swirling, breathing spring targets inside the sphere for Plasma Mode."""
+        rel = self.home - self.grid_center
+        radii = np.linalg.norm(rel, axis=1, keepdims=True)
+
+        phase = self.plasma_phases + elapsed_time * (2.2 + 0.35 * radii[:, 0])
+        radial_wave = spread + 0.55 * np.sin(phase)
+
+        angle = elapsed_time * orbit_speed + 0.6 * np.sin(phase * 0.7)
+        cos_a = np.cos(angle)
+        sin_a = np.sin(angle)
+
+        target = self.grid_center + rel * radial_wave[:, None]
+        dx = target[:, 0] - self.grid_center[0]
+        dz = target[:, 2] - self.grid_center[2]
+        target[:, 0] = self.grid_center[0] + dx * cos_a - dz * sin_a
+        target[:, 2] = self.grid_center[2] + dx * sin_a + dz * cos_a
+        target[:, 1] += 0.45 * np.cos(phase * 1.3)
+
+        if max_radius is not None:
+            rel_t = target - self.grid_center
+            dist_t = np.linalg.norm(rel_t, axis=1)
+            over = dist_t > max_radius
+            if np.any(over):
+                n_t = rel_t[over] / np.maximum(dist_t[over, None], 1e-8)
+                target[over] = self.grid_center + n_t * max_radius
+
+        self.target = target
+
+
 
 
 

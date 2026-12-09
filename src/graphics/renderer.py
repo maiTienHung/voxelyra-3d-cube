@@ -6,6 +6,7 @@ from graphics.mouse_picker import get_mouse_interaction_ray
 from simulation.spring_system import SpringSystem
 from graphics.glass_sphere import GlassSphere
 from graphics.stage import Stage
+from graphics.plasma import PlasmaBeams
 from config import *
 import pygame as pg
 import math
@@ -18,7 +19,11 @@ class Renderer:
         self.spring = SpringSystem(self.grid.position)
         self.glass_sphere = GlassSphere(radius=7.2)
         self.stage = Stage(table_y=-10.45, stand_top_y=-7.0)
+        self.plasma = PlasmaBeams(len(self.grid.position))
+        self._plasma_time = 0.0
+        self._prev_plasma_active = False
         glLightfv(GL_LIGHT0, GL_SPECULAR, (1.0, 1.0, 1.0, 1.0))
+
 
         glClearColor(*BACKGROUND_COLOR)
         glEnable(GL_DEPTH_TEST)
@@ -40,7 +45,8 @@ class Renderer:
         return t * t * (3.0 - 2.0 * t)
 
 
-    def render(self, delta_time, width, height, displacement = 3.0, intensity = 1.1, allow_mouse_interaction = True, palette=DEFAULT_PALETTE,):
+    def render(self, delta_time, width, height, displacement = 3.0, intensity = 1.1, 
+               allow_mouse_interaction = True, palette=DEFAULT_PALETTE, plasma_active=False):
 
         zoom_t = self.get_sphere_transition()
 
@@ -114,10 +120,50 @@ class Renderer:
         self.spring.update(delta_time, max_radius=inner_limit)
 
 
+        # trigger an immediate scatter() burst so cubes spring outward right away
+        if plasma_active and not self._prev_plasma_active:
+            self.spring.scatter(strength=8.0)
+        self._prev_plasma_active = plasma_active
+
+
+        # Spin the cubes inside the sphere when plasma_active is True
+        if plasma_active:
+            self._plasma_time += delta_time
+            self.rotation.yaw = (self.rotation.yaw + 75.0 * delta_time) % 360.0
+            self.rotation.pitch = (self.rotation.pitch + 20.0 * delta_time) % 360.0
+
+
+        # Choose force field & keep inside inner_limit whenever the sphere is visible OR plasma is active
+        inner_limit = None
+        if zoom_t > 0.01 or plasma_active:
+            cube_corner_radius = (self.grid.cube_size * 0.5) * math.sqrt(3.0)
+            inner_limit = self.glass_sphere.radius - cube_corner_radius - 0.06
+
+        if plasma_active:
+            self.spring.apply_plasma_field(self._plasma_time, max_radius=inner_limit)
+        else:
+            self.spring.apply_mouse_field(
+                ray_origin, ray_dir,
+                displacement=displacement,
+                intensity=intensity,
+                max_radius=inner_limit,
+            )
+        self.spring.update(delta_time, max_radius=inner_limit)
+
+
         # Draw a cube inside
         self.grid.position[:] = [tuple(p) for p in self.spring.position]
         colors = self.spring.get_colors(palette)
         self.grid.draw(colors)
+
+        if plasma_active:
+            self.plasma.draw(
+                positions=self.spring.position,
+                home_positions=self.spring.home,
+                base_color=palette[0],  # Matches the cube's Base color
+                sphere_radius=self.glass_sphere.radius,
+                time=self._plasma_time,
+            )
 
         glPopMatrix()
 

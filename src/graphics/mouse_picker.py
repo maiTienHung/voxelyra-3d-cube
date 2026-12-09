@@ -27,6 +27,36 @@ def intersect_ray_box(origin, direction, box_min, box_max):
 
     return t_min
 
+def pick_visible_point(mouse_pos, window_size):
+    width, height = window_size
+    mx, my = mouse_pos
+
+    if not (0 <= mx < width and 0 <= my < height):
+        return None
+
+    viewport = GL.glGetIntegerv(GL.GL_VIEWPORT)
+    vx, vy, vw, vh = map(int, viewport)
+    if vw <= 0 or vh <= 0:
+        return None
+
+    # Pygame measures Y from the top. OpenGL measures Y from the bottom.
+    x = vx + int(mx * vw / width)
+    y = vy + vh - 1 - int(my * vh / height)
+
+    # Read the depth of the visible surface under the cursor.
+    depth = np.empty(1, dtype=np.float32)
+    GL.glReadPixels(x, y, 1, 1, GL.GL_DEPTH_COMPONENT, GL.GL_FLOAT, depth)
+    if depth[0] >= 1.0:
+        return None
+
+    model = GL.glGetDoublev(GL.GL_MODELVIEW_MATRIX)
+    projection = GL.glGetDoublev(GL.GL_PROJECTION_MATRIX)
+
+    return np.array(gluUnProject(
+        x + 0.5, y + 0.5, float(depth[0]),
+        model, projection, viewport,
+    ))
+
 
 def get_mouse_ray(mouse_pos, window_size):
     """Chuyển tọa độ chuột 2D thành tia 3D (origin, unit_direction)."""

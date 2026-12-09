@@ -12,6 +12,11 @@ class Stage:
         self.table_verts, self.table_indices = self._build_table(size=70.0, divisions=36)
         self.stand_faces = self._build_stand_faces()
 
+        self.button_lift = 0.015
+        self.button_height = 0.10
+        self.button_face_radius = 0.44
+        self.button_outer_radius = 0.54
+
     def _build_table(self, size, divisions):
         half = size * 0.5
         coords = np.linspace(-half, half, divisions + 1)
@@ -61,6 +66,8 @@ class Stage:
         faces.append(((0.0, 1.0, 0.0), (lip[0], lip[1], lip[2], lip[3])))
         return faces
 
+
+
     def _draw_collar(self, radius=2.35, height=0.35, segments=36):
         """Circular ring at the top of the stand where the glass sphere rests."""
         y_top = self.stand_top_y + height * 0.5
@@ -96,6 +103,74 @@ class Stage:
         glDisable(GL_BLEND)
         glEnable(GL_LIGHTING)
 
+    def button_contains(self, point):
+        if point is None:
+            return False
+
+        # Measure the point relative to the sloped front face of the stand.
+        normal, quad = self.stand_faces[0]
+        normal = np.asarray(normal)
+        delta = point - np.mean(quad, axis=0)
+
+        axial = np.dot(delta, normal)
+        height = axial - self.button_lift
+        tolerance = 0.004
+
+        if not -tolerance <= height <= self.button_height + tolerance:
+            return False
+
+        # The silver rim narrows toward the blue face of the button.
+        t = np.clip(height / self.button_height, 0.0, 1.0)
+        radius = (1.0 - t) * self.button_outer_radius + t * self.button_face_radius
+        radial_distance = np.linalg.norm(delta - axial * normal)
+
+        return radial_distance <= radius + tolerance
+
+
+    def _draw_button(self, visibility):
+        
+        normal, quad = self.stand_faces[0]
+        x, y, z = np.mean(quad, axis=0)
+        tilt = math.degrees(math.atan2(normal[1], normal[2]))
+
+        glPushMatrix()
+        glTranslatef(x, y, z)           # Place the button at the center of the base's surface
+        glRotatef(-tilt, 1, 0, 0)       # Tilt the button to match the slope of the base
+        glTranslatef(0, 0, self.button_lift)
+
+        segments = 32
+        outer_radius = self.button_outer_radius
+        face_radius = self.button_face_radius
+        height = self.button_height
+
+        # A beveled silver rim rising from the base to the top of the button
+        glColor3f(0.45 * visibility, 0.50 * visibility, 0.55 * visibility)
+        glBegin(GL_QUAD_STRIP)
+        for i in range(segments + 1):
+            angle = math.tau * i / segments
+            c, s = math.cos(angle), math.sin(angle)
+            glNormal3f(c, s, 1.0)
+            glVertex3f(face_radius * c, face_radius * s, height)
+            glVertex3f(outer_radius * c, outer_radius * s, 0.0)
+        glEnd()
+
+        # A circular blue face sitting on top of the rim
+        glColor3f(0.12 * visibility, 0.78 * visibility, 0.95 * visibility)
+        glBegin(GL_TRIANGLE_FAN)
+        glNormal3f(0, 0, 1)
+        glVertex3f(0, 0, height)
+        for i in range(segments + 1):
+            angle = math.tau * i / segments
+            glVertex3f(
+                face_radius * math.cos(angle),
+                face_radius * math.sin(angle),
+                height,
+            )
+        glEnd()
+
+        glPopMatrix()
+
+
     def draw(self, visibility=1.0):
         if visibility <= 0.01:
             return
@@ -128,4 +203,5 @@ class Stage:
         glEnd()
 
         self._draw_collar()
+        self._draw_button(visibility)
         glPopAttrib()

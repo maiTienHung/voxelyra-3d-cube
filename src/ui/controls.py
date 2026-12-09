@@ -25,6 +25,10 @@ class ControlPanel:
         self.active_slider = None
         self.reset_requested = False
 
+        self.active_slider = None
+        self.reset_requested = False
+        self.plasma_active = False  
+
         self.font = pg.font.SysFont('consolas,segoeui,arial', 14)
         self._surface = None
         self._dirty = True
@@ -55,6 +59,22 @@ class ControlPanel:
         self.reset_requested = False
         return requested
 
+    def is_plasma_active(self):
+        return self.plasma_active
+
+    def toggle_plasma(self):
+        self.plasma_active = not self.plasma_active
+        self._dirty = True
+
+    def reset_plasma(self):
+        if self.plasma_active:
+            self.plasma_active = False
+            self._dirty = True
+
+    def _plasma_row(self):
+        extra_rows = 2 if self.colors_expanded else 0
+        return len(self.sliders) + 1 + extra_rows
+
     def _panel_rect(self, window_size):
         win_w, _ = window_size
         if self.collapsed:
@@ -79,9 +99,7 @@ class ControlPanel:
         return pg.Rect(panel_rect.x + 8, y, self.width - 16, self.row_height - 4)
 
     def _reset_row(self):
-        # Khi mở Colors, thêm một hàng ô màu và một hàng xem trước.
-        extra_rows = 2 if self.colors_expanded else 0
-        return len(self.sliders) + 1 + extra_rows
+        return self._plasma_row() + 1
 
     def _swatches(self, panel):
         row = self._button_rect(panel, len(self.sliders) + 1)
@@ -193,6 +211,12 @@ class ControlPanel:
                             self._choose_color(i)
                             return True
 
+                # Detect click on the plasma button
+                plasma_btn = self._button_rect(panel, self._plasma_row())
+                if plasma_btn.collidepoint(event.pos):
+                    self.toggle_plasma()
+                    return True
+
                 reset_btn = self._button_rect(panel, self._reset_row())
 
 
@@ -255,6 +279,18 @@ class ControlPanel:
 
 
             self._draw_colors(surf, panel)
+
+            # Draw the Plasma button
+            plasma_rect = self._button_rect(panel, self._plasma_row()).move(-panel.x, -panel.y)
+            bg = (32, 68, 86) if self.plasma_active else (36, 39, 46)
+            accent = (75, 225, 255) if self.plasma_active else (95, 110, 130)
+            label = "Plasma: ON" if self.plasma_active else "Plasma: OFF"
+            pg.draw.rect(surf, bg, plasma_rect, border_radius=3)
+            pg.draw.rect(surf, accent, (plasma_rect.x, plasma_rect.y, 3, plasma_rect.height))
+            plasma_img = self.font.render(label, True, (230, 234, 240))
+            surf.blit(plasma_img, (plasma_rect.x + 12, plasma_rect.y + 5))
+
+
             # Reset Cubes button
             reset_rect = self._button_rect(panel, self._reset_row()).move(-panel.x, -panel.y)
             pg.draw.rect(surf, (36, 39, 46), reset_rect, border_radius=3)

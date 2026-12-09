@@ -4,6 +4,7 @@ import config as cfg
 
 from graphics.renderer import Renderer
 from ui.controls import ControlPanel
+from graphics.mouse_picker import pick_visible_point
 
 
 
@@ -80,12 +81,18 @@ class Window:
                 
 
              elif event.type == pg.MOUSEBUTTONDOWN:
-                 if event.button == 1:  # Left mouse button
+                 if event.button == 1:
+                     if self.renderer.get_sphere_transition() > 0.01:
+                         point = pick_visible_point(event.pos, window_size)
+                         if self.renderer.stage.button_contains(point):
+                             self.controls.toggle_plasma()
+                             continue
+
                      self.dragging = True
                      self.renderer.rotation.begin_drag()
 
              elif event.type == pg.MOUSEBUTTONUP:
-                 if event.button == 1:  # Left mouse button
+                 if event.button == 1 and self.dragging:
                      self.dragging = False
                      self.renderer.rotation.end_drag()
 
@@ -106,15 +113,14 @@ class Window:
              while self.running:
                  delta_time = self.clock.tick(cfg.TARGET_FPS) / 1000.0
 
-                 self.handle_events()
-
                  width, height = pg.display.get_window_size()
                  mouse_over_ui = self.controls.is_mouse_over(pg.mouse.get_pos(), (width, height))
 
                  self.renderer.render(delta_time, width, height, displacement = self.controls.get_value("displacement"),
                                       intensity = self.controls.get_value("intensity"), allow_mouse_interaction = not mouse_over_ui, 
-                                      palette=self.controls.palette,)
-                 
+                                      palette=self.controls.palette, plasma_active=self.controls.is_plasma_active())
+
+                 self.handle_events()
                  self.controls.draw((width, height))
 
                  pg.display.flip()
