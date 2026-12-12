@@ -137,12 +137,12 @@ class PlasmaBeams:
         glEnableClientState(GL_VERTEX_ARRAY)
         glVertexPointer(3, GL_FLOAT, 0, line_verts)
 
-        # Pass 1: colored outer plasma glow matching the cube's Base color
+        # Pass 1: colored outer plasma glow matching the cube's Mid color
         glLineWidth(2.6)
         glColor4f(r, g, b, 0.35)
         glDrawArrays(GL_LINES, 0, len(line_verts))
 
-        # Pass 2: hot bright core tinted by the Base color
+        # Pass 2: hot bright core tinted by the Mid color
         glLineWidth(1.1)
         glColor4f(0.55 * r + 0.45, 0.55 * g + 0.45, 0.55 * b + 0.45, 0.78)
         glDrawArrays(GL_LINES, 0, len(line_verts))

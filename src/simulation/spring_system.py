@@ -131,10 +131,6 @@ class SpringSystem:
 
         self.target = target
 
-
-
-
-
     def update(self, delta_time, max_radius=None, restitution=0.35, wall_friction=0.88):
         # Limit the time step after a long pause
         dt = max(0.0, min(float(delta_time), 0.05))

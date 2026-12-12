@@ -160,7 +160,7 @@ class Renderer:
             self.plasma.draw(
                 positions=self.spring.position,
                 home_positions=self.spring.home,
-                base_color=palette[0],  # Matches the cube's Base color
+                base_color=palette[1],  # Matches the cube's Mid color
                 sphere_radius=self.glass_sphere.radius,
                 time=self._plasma_time,
             )
