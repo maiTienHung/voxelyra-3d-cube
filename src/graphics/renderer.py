@@ -110,14 +110,7 @@ class Renderer:
             cube_corner_radius = (self.grid.cube_size * 0.5) * math.sqrt(3.0)
             inner_limit = self.glass_sphere.radius - cube_corner_radius - 0.06
 
-        self.spring.apply_mouse_field(
-            ray_origin,
-            ray_dir,
-            displacement=displacement,
-            intensity=intensity,
-            max_radius=inner_limit,
-        )
-        self.spring.update(delta_time, max_radius=inner_limit)
+
 
 
         # trigger an immediate scatter() burst so cubes spring outward right away
